@@ -56,11 +56,13 @@ The simplest way to tune prompts is to feed the following files into an AI appli
 
 ### Update MCPs
 
-The agent discovers available MCPs by reading `/agent/config/mcp-config.json`. New MCPs can be added either by installing them directly on the container or by using our image as a base image. Once installed, update `mcp-config.json` to expose them to the agent.
+The agent discovers available MCPs by reading `/agent/config/mcp-config.json`. From 1.6.0, you can add or replace MCPs by listing them in `/agent/instructions/extra-mcp-config.json`, which is merged over the default configuration. On earlier versions, edit `mcp-config.json` directly.
 
-For example, you can replace the preinstalled Email MCP with a Gmail MCP by updating the `mcpServers.email` value in `mcp-config.json`.
+For example, you can replace the preinstalled Email MCP with a Gmail MCP by defining a server named `email`. See [Customize MCPs](../how-it-works/mcp-guide.mdx#customize-mcps) for the file format and examples.
 
-After adding new MCPs, update `/agent/config/system.prompt.md` to provide explicit instructions on how the agent should use them.
+An MCP can run outside the container and be reached over HTTP. To run one inside the container, install it there directly or use our image as a base image.
+
+After adding new MCPs, update `/agent/instructions/extra-instructions.md` or `/agent/config/system.prompt.md` to provide explicit instructions on how the agent should use them.
 
 #### Configure MCP Permissions
 

@@ -1,8 +1,10 @@
 ---
 title: Configuration Files
-description: The files under /agent/instructions that control the agent's global context, preset context, domain allowlist, extra instructions, and rerun selection.
+description: The files under /agent/instructions that control the agent's global context, preset context, domain allowlist, extra instructions, extra MCP servers, and rerun selection.
 sidebar_position: 2
 ---
+
+import Since from '@site/src/components/Since';
 
 # Configuration Files
 
@@ -87,7 +89,7 @@ allowed:
 See [URL Permissions](../how-it-works/mcp-guide.mdx#url-permissions) for the matching rules and
 behavior.
 
-## `extra-instruction.md`
+## `extra-instructions.md`
 
 Free-form Markdown appended to the instructions for **every** test in the run.
 Use it for global rules that apply across all tasks.
@@ -97,7 +99,7 @@ the container, `localhost` refers to the container itself, not your host, so a
 locally hosted site is reached at `host.docker.internal`. Add a rewriting rule so
 the agent translates `localhost` URLs automatically:
 
-```markdown title="extra-instruction.md"
+```markdown title="extra-instructions.md"
 # Extra Test Instruction
 
 ## Global Rules
@@ -115,8 +117,30 @@ Make sure the corresponding `host.docker.internal` origin is also present in
 
 :::tip
 The [`config-agent`](./usage.mdx#config-agent-command) command can generate and
-maintain `extra-instruction.md` for you when you enable **Test web app on host**.
+maintain `extra-instructions.md` for you when you enable **Test web app on host**.
 :::
+
+## `extra-mcp-config.json`
+
+<Since version="1.6.0" />
+
+Optional MCP servers merged over the agent's default MCP configuration by server name. A new name
+adds a server; an existing name (`playwright` or `email`) replaces the default entry in full.
+
+```json title="extra-mcp-config.json"
+{
+    "mcpServers": {
+        "inventory": {
+            "transport": "streamable-http",
+            "url": "http://host.docker.internal:4000/mcp"
+        }
+    }
+}
+```
+
+Its location is configurable with [`EXTRA_MCP_CONFIG`](./env-vars-reference.md). See
+[Customize MCPs](../how-it-works/mcp-guide.mdx#customize-mcps) for the supported properties,
+examples, and troubleshooting.
 
 ## `rerun-config.json`
 

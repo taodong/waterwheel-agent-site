@@ -22,7 +22,7 @@ The AI agent runs as `agentuser`, which is granted access only to the `/agent` d
 
 ## MCP Access
 
-The AI agent has no direct awareness of the MCP servers installed in the container. All preinstalled MCPs are managed as system services by `root` and are exposed to the agent through `/agent/config/mcp-config.json`. To change which MCPs are available to the agent, update this file.
+The AI agent has no direct awareness of the MCP servers installed in the container. All preinstalled MCPs are managed as system services by `root` and are exposed to the agent through `/agent/config/mcp-config.json`. To add or replace MCPs without editing this file, use [`extra-mcp-config.json`](./mcp-guide.mdx#customize-mcps) (1.6.0+).
 
 ```json title="mcp-config.json (default)"
 {

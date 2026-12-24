@@ -26,7 +26,7 @@ services:
       - AI_MAX_TOKENS=${AI_MAX_TOKENS}              # The maximum number of tokens to use in responses
       - TEST_RUN_TIMEOUT=${TEST_RUN_TIMEOUT}        # Maximum time (in seconds) for a test run before timing out
       - GLOBAL_CONTEXT="/agent/instructions/global-context.json"  # Path to global context file
-      - EXTRA_INSTRUCTION="/agent/instructions/extra-instruction.md"  # Path to extra instruction file
+      - EXTRA_INSTRUCTION="/agent/instructions/extra-instructions.md"  # Path to extra instruction file
       - STEP_TIMEOUT_SEC=${STEP_TIMEOUT_SEC}          # Maximum time (in seconds) for each step before timing out
       - RATE_LIMIT_RETRY=${RATE_LIMIT_RETRY}          # Maximum retry time after hitting a rate limit
       - ENABLE_API_LOGGING=${ENABLE_API_LOGGING}            # Enable logging of API requests and responses for debugging

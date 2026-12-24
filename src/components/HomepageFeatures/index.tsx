@@ -49,7 +49,6 @@ export const FeatureList: FeatureItem[] = [
   {
     title: 'Rerun Flaky Tests',
     Svg: require('@site/static/img/feature_test_reruns.svg').default,
-    badge: 'New in 1.5.0',
     description: (
       <>
         AI models aren't deterministic. Replay a failing test from the exact
