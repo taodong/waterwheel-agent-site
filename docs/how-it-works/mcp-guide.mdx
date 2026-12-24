@@ -1,12 +1,16 @@
 ---
 title: MCP Guide
-description: Overview of the Playwright MCP and Email MCP preloaded in the Waterwheel agent image.
+description: The Playwright MCP and Email MCP preloaded in the Waterwheel agent image, and how to add or replace MCPs.
 sidebar_position: 2
 ---
+
+import Since from '@site/src/components/Since';
 
 # MCP Guide
 
 The agent image ships with two preloaded MCPs: **Playwright MCP** and **Email MCP**. Both are installed as system services managed by `supervisor` and are not running by default. The `run-qa` command starts both MCPs at the beginning of each test run so that any configuration changes are picked up, and terminates them when the run ends.
+
+To use your own MCP servers, see [Customize MCPs](#customize-mcps).
 
 ---
 
@@ -103,7 +107,7 @@ Provides simple email utilities for sending and receiving emails during tests. T
 | | |
 |---|---|
 | **GitHub** | https://github.com/taodong/duotail-test-sender |
-| **Installed version** | v0.6.1 |
+| **Installed version** | v0.7.0 |
 | **File directory** | `/services/email` |
 | **Default config file** | `/services/email/email-mcp.properties` |
 
@@ -120,5 +124,135 @@ For full configuration and usage details, refer to the [Email MCP README](https:
 | `EMAIL_PERM_FILE` | Path to the email permissions file | `/agent/instructions/email-permissions.yaml` |
 
 :::warning
-If `ENABLE_EMAIL_MCP` is set to `false`, also remove the `email` entry from `/agent/config/mcp-config.json` so the agent does not attempt to connect to a server that is not running.
+If `ENABLE_EMAIL_MCP` is set to `false`, the agent still tries to connect to the default `email` server, and the run fails. Either [replace the `email` entry](#replace-a-default-mcp) (1.6.0+), or remove it from `/agent/config/mcp-config.json`.
 :::
+
+---
+
+## Customize MCPs
+
+<Since version="1.6.0" />
+
+You can add your own MCP servers, or replace the preloaded ones, by placing an `extra-mcp-config.json` file in the agent's instructions folder. There is no need to edit `/agent/config/mcp-config.json` or build a custom image.
+
+The agent looks for the file at `/agent/instructions/extra-mcp-config.json` at the start of every run and merges it over the default configuration by **server name**:
+
+| Server name in `extra-mcp-config.json` | Result |
+|---|---|
+| Not in the default configuration | The server is **added** |
+| Same as a default server (`playwright` or `email`) | The default entry is **replaced in full**; individual fields are not merged |
+
+Default servers that you don't mention are kept. They can be replaced, but not removed, through this file. If the file does not exist, the agent uses the default configuration.
+
+### File Format
+
+The file uses the same format as the default [`mcp-config.json`](./permissions.md#mcp-access): an `mcpServers` object whose keys are server names.
+
+| Property | Applies to | Description |
+|---|---|---|
+| `transport` | All | `streamable-http` or `stdio`. If omitted, `stdio` is used when `command` is set, otherwise `streamable-http` |
+| `url` | `streamable-http` | URL of the MCP endpoint. Required |
+| `command` | `stdio` | Executable that starts the server. Required |
+| `args` | `stdio` | Array of command-line arguments |
+| `env` | `stdio` | Object of environment variables for the server process. Set every variable the server needs here; it does not inherit the container's full environment |
+
+- **`streamable-http`** servers must already be running and reachable from inside the container. For a server on your host machine, use `host.docker.internal` instead of `localhost`. Custom HTTP headers are not supported.
+- **`stdio`** servers are started by the agent as `agentuser`, so the command must be installed in the container and executable by that user.
+
+### Add an MCP
+
+This example keeps both preloaded MCPs and adds two more. The server names, URL, and paths are placeholders:
+
+```json title="extra-mcp-config.json"
+{
+  "mcpServers": {
+    "inventory": {
+      "transport": "streamable-http",
+      "url": "http://host.docker.internal:4000/mcp"
+    },
+    "test-data": {
+      "transport": "stdio",
+      "command": "node",
+      "args": ["/path/to/test-data-mcp/index.js"],
+      "env": {
+        "DATA_SET": "staging"
+      }
+    }
+  }
+}
+```
+
+### Replace a Default MCP
+
+Reuse the default server's name. This example replaces the preloaded Email MCP:
+
+```json title="extra-mcp-config.json"
+{
+  "mcpServers": {
+    "email": {
+      "transport": "streamable-http",
+      "url": "http://host.docker.internal:4100/mcp"
+    }
+  }
+}
+```
+
+You can then set `ENABLE_EMAIL_MCP=false` so that the unused preloaded service is not started.
+
+:::warning
+- **Replacing `email`** also bypasses the rules in `email-permissions.yaml`, which are enforced by the preloaded Email MCP. Your replacement must apply its own restrictions.
+- **Replacing `playwright`** likewise bypasses `allowed-domains.yaml`. The agent also expects the browser server's tools to be named `browser_*` and screenshots to be written to `/agent/outputs`. Keep `ENABLE_PLAYWRIGHT_MCP=true`.
+:::
+
+### Apply the Configuration
+
+1. Save `extra-mcp-config.json` in the host folder mounted to `/agent/instructions`, or upload it to a running container:
+
+   ```shell
+   cat ./extra-mcp-config.json | \
+     docker exec -i waterwheel-agent upload-instruction-file extra-mcp-config.json
+   ```
+
+2. Tell the agent when to use the new tools, either in the test task or in [`extra-instructions.md`](../guides/tuning.mdx#system-prompt). For example: _"Use the `inventory` MCP to look up stock levels."_
+
+3. Start a run. No container restart is needed:
+
+   ```shell
+   docker exec -it waterwheel-agent run-qa
+   ```
+
+4. Check `/agent/outputs/agent.log` to confirm which servers were added or replaced:
+
+   ```text title="agent.log (excerpt)"
+   [McpClientHub] Extra MCP config ./instructions/extra-mcp-config.json: added "inventory"
+   [McpClientHub] Effective MCP servers: playwright, email, inventory
+   ```
+
+### Environment Variables
+
+| Variable | Description | Default |
+|---|---|---|
+| `EXTRA_MCP_CONFIG` | Path to the extra MCP configuration file. Relative paths resolve against `/agent` | `/agent/instructions/extra-mcp-config.json` |
+
+Set `EXTRA_MCP_CONFIG` to keep several configurations side by side and choose one per run:
+
+```shell
+docker exec -e EXTRA_MCP_CONFIG=/agent/instructions/staging-mcp-config.json \
+  -it waterwheel-agent run-qa
+```
+
+:::caution
+A path that does not exist is ignored without an error, so the run continues with the default MCPs. If your servers are missing, check the path first.
+:::
+
+### Troubleshooting
+
+The run fails at startup in the following cases:
+
+| Cause | Fix |
+|---|---|
+| The path is not a regular file | Docker creates a directory when the host file of a bind mount is missing. Remove the directory, create the file, and recreate the container |
+| The file is not valid JSON, or has no `mcpServers` object | Correct the file. Each server entry must be a JSON object |
+| The agent cannot connect to a server | Confirm that the server is running and reachable from inside the container. One unreachable server fails the whole run |
+| Two servers expose a tool with the same name | Rename the tool in one of the servers, or replace the conflicting server instead of adding a second one |
+| A server exposes a tool with the same name as one of the agent's built-in tools, such as `wait` or `reload_page` | Rename the tool in your server |

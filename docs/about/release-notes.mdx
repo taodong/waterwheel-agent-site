@@ -11,16 +11,41 @@ The Waterwheel agent is distributed as a pre-built Docker image, free to use.
 **Docker image:** [taojdcn/duotail-waterwheel](https://hub.docker.com/r/taojdcn/duotail-waterwheel)
 
 :::tip[Use the latest release]
-We recommend always running the latest version, **`1.5.0`**.
+We recommend always running the latest version, **`1.6.0`**.
 
 ```shell
-docker pull taojdcn/duotail-waterwheel:1.5.0
+docker pull taojdcn/duotail-waterwheel:1.6.0
 ```
 :::
 
-## 1.5.0 — latest
+## 1.6.0 — latest
 
-The current release. It adds **reruns** — replay a chosen subset of tasks instead of the
+The current release. It adds **MCP customization** — connect the agent to your own MCP servers,
+or replace the preloaded ones, with a single JSON file instead of a custom image. See
+[Customize MCPs](../how-it-works/mcp-guide.mdx#customize-mcps).
+
+- **`extra-mcp-config.json`** — a new optional instruction file, merged over the default MCP
+  configuration by server name. A new name adds a server; `playwright` or `email` replaces that
+  default entry in full.
+- **`EXTRA_MCP_CONFIG`** — points the agent at a different file, so you can keep several
+  configurations and choose one per run. See
+  [Environment Variables](../reference/env-vars-reference.md).
+- **Tool name checks** — a run now fails at startup if two MCP servers expose the same tool name,
+  or if a server's tool has the same name as one of the agent's built-in tools.
+- **Every run starts with an empty browser** — cookies, local storage, and logins no longer carry
+  over from an earlier run or into a rerun. They still carry across tasks within a run.
+  If a test relied on a login left by a previous run, add a login task; a rerun of tests that need
+  a login must include the login task too. A custom Playwright MCP configuration can no longer set
+  `browser.userDataDir`.
+- **Email MCP** — updated to v0.7.0.
+
+```shell
+docker pull taojdcn/duotail-waterwheel:1.6.0
+```
+
+## 1.5.0
+
+Adds **reruns** — replay a chosen subset of tasks instead of the
 whole suite, each one seeded from the context it had during the last full run. A test that
 depends on an account registered earlier in the suite can now be replayed on its own,
 which turns verifying one fix from a full-suite run into a run of a single task.

@@ -100,7 +100,7 @@ Copy the following three files into `agent/instructions` under `/path/to/sync`.
 - [global-context.json](/files/installation/global-context.json)
 
 You can further tune the run by adding the optional `preset-context.json` and
-`extra-instruction.md` files to the same folder. See
+`extra-instructions.md` files to the same folder. See
 [Configuration Files](../reference/configuration-files.mdx) for details.
 
 ### 5. Copy Task File
@@ -127,7 +127,7 @@ Because the folder is bind-mounted, skills placed here are available on the next
 the agent decides to use it.
 
 :::note
-Test skills require agent image `1.4.0` or newer — the version `dot_env.txt` pins. On an
+Test skills require agent image `1.4.0` or newer; `dot_env.txt` pins `1.6.0`. On an
 older image the `skills/` mount is created and simply ignored.
 :::
 
